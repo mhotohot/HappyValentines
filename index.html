@@ -1,0 +1,367 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>A Valentine's Surprise for Ley Jin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;700&family=Quicksand:wght@300;400;500;600&family=Great+Vibes&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Quicksand', sans-serif;
+            background-color: #fffaf0;
+            touch-action: manipulation;
+        }
+        .font-cursive { font-family: 'Dancing Script', cursive; }
+        .font-romantic { font-family: 'Great Vibes', cursive; }
+        
+        @keyframes pulse-slow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        .animate-pulse-slow { animation: pulse-slow 2.5s ease-in-out infinite; }
+        
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(0deg); opacity: 0; }
+            20% { opacity: 0.3; }
+            100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; }
+        }
+        .heart-float {
+            position: absolute;
+            bottom: -50px;
+            animation: float 12s linear infinite;
+            pointer-events: none;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.8s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Background Animation: Panning right and fading */
+        /* Opacity 0.3 (70% transparent) to 0.6 (40% transparent) */
+        @keyframes pan-and-fade {
+            0% { background-position: 0% 50%; opacity: 0.3; }
+            50% { background-position: 100% 50%; opacity: 0.6; }
+            100% { background-position: 0% 50%; opacity: 0.3; }
+        }
+
+        .letter-border {
+            position: relative;
+            padding: 10px;
+            background: #fffef2;
+            border: 2px solid #ffccd5;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            width: 92%;
+            max-width: 600px;
+            margin: 20px auto;
+        }
+        @media (min-width: 768px) {
+            .letter-border { padding: 25px; width: 100%; }
+        }
+
+        .letter-inner-border {
+            position: relative;
+            border: 1px solid #ffccd5;
+            padding: 30px 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow: hidden;
+            min-height: 500px;
+        }
+        @media (min-width: 768px) {
+            .letter-inner-border { padding: 40px 30px; min-height: 600px; }
+        }
+
+        .letter-inner-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('background.jpg');
+            background-size: auto 110%; /* Ensure we have vertical coverage and space to pan horizontally */
+            background-repeat: no-repeat;
+            z-index: 0;
+            animation: pan-and-fade 25s ease-in-out infinite;
+        }
+        /* Mobile adjustment for background scale to ensure panning is visible */
+        @media (max-width: 767px) {
+            .letter-inner-bg { background-size: 200% 100%; }
+        }
+
+        .letter-content {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            width: 100%;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(255,255,255,0) 0%, rgba(255,245,245,0.4) 100%);
+            z-index: -1;
+        }
+
+        /* Hide scrollbars but allow scrolling */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body>
+    <audio id="bgMusic" src="music.mp3" loop preload="auto"></audio>
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useCallback, useMemo, useRef } = React;
+
+        const BackgroundHearts = () => {
+            const hearts = useMemo(() => {
+                return Array.from({ length: 15 }).map((_, i) => ({
+                    id: i,
+                    left: `${Math.random() * 100}%`,
+                    delay: `${Math.random() * 15}s`,
+                    duration: `${10 + Math.random() * 10}s`,
+                    size: `${Math.random() * 20 + 15}px`,
+                }));
+            }, []);
+
+            return (
+                <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
+                    {hearts.map((heart) => (
+                        <div
+                            key={heart.id}
+                            className="heart-float text-red-200 opacity-40"
+                            style={{
+                                left: heart.left,
+                                animationDelay: heart.delay,
+                                animationDuration: heart.duration,
+                                fontSize: heart.size,
+                            }}
+                        >
+                            ❤️
+                        </div>
+                    ))}
+                </div>
+            );
+        };
+
+        const SmallHeartButton = ({ label, onClick, onMouseEnter, onTouchStart, className = "", labelSize = "text-xl md:text-2xl" }) => (
+            <button
+                onClick={onClick}
+                onMouseEnter={onMouseEnter}
+                onTouchStart={onTouchStart}
+                className={`relative w-24 h-24 md:w-36 md:h-36 flex items-center justify-center transition-transform transform active:scale-95 group ${className}`}
+            >
+                <img 
+                    src="heart.png" 
+                    alt="Heart" 
+                    className="absolute inset-0 w-full h-full object-contain drop-shadow-md group-hover:brightness-110 animate-pulse-slow"
+                />
+                <span className={`relative z-10 text-white font-bold drop-shadow-md font-cursive mt-[-5px] ${labelSize}`}>
+                    {label}
+                </span>
+            </button>
+        );
+
+        const EvasiveNoButton = () => {
+            const [position, setPosition] = useState({ x: 0, y: 0 });
+            
+            const handleAvoid = useCallback((e) => {
+                // Prevent multi-trigger on mobile
+                if (e.type === 'touchstart') e.preventDefault();
+                
+                const viewportWidth = window.innerWidth;
+                const viewportHeight = window.innerHeight;
+                
+                // Jump distance logic
+                const maxX = viewportWidth * 0.3;
+                const maxY = viewportHeight * 0.3;
+                
+                let nextX = (Math.random() - 0.5) * maxX * 2.5;
+                let nextY = (Math.random() - 0.5) * maxY * 2.5;
+                
+                // Avoid jumping too close to current position
+                if (Math.abs(nextX - position.x) < 50) nextX += 100;
+                if (Math.abs(nextY - position.y) < 50) nextY += 100;
+
+                setPosition({ x: nextX, y: nextY });
+            }, [position]);
+
+            return (
+                <div 
+                    className="absolute z-50 transition-transform duration-300 ease-out"
+                    style={{ transform: `translate(${position.x}px, ${position.y}px)` }}
+                >
+                    {/* Invisible large trigger area for "Excellent" mobile evasion */}
+                    <div 
+                        className="absolute inset-[-50px] z-10 rounded-full"
+                        onMouseEnter={handleAvoid}
+                        onTouchStart={handleAvoid}
+                    />
+                    <SmallHeartButton 
+                        label="No" 
+                        onMouseEnter={handleAvoid}
+                        onTouchStart={handleAvoid}
+                        className="opacity-95"
+                    />
+                </div>
+            );
+        };
+
+        const Letter = ({ wifeyName }) => {
+            return (
+                <div className="fade-in max-w-2xl w-full">
+                    <div className="letter-border">
+                        <div className="letter-inner-border">
+                            <div className="letter-inner-bg"></div>
+                            
+                            <div className="letter-content flex flex-col items-center">
+                                <div className="mb-4 md:mb-6">
+                                    <span className="text-3xl md:text-4xl">💌</span>
+                                </div>
+                                
+                                <h2 className="font-romantic text-4xl md:text-7xl text-red-800 mb-6 md:mb-8 drop-shadow-sm leading-tight">
+                                    My Dearest {wifeyName},
+                                </h2>
+                                
+                                <div className="font-cursive text-lg md:text-2xl text-gray-900 font-medium leading-relaxed space-y-4 md:space-y-6 max-w-lg px-2">
+                                    <p>
+                                        Every single moment since you came into my life has been a beautiful blessing. 
+                                        I am endlessly grateful that fate brought us together and that I have the 
+                                        honor of being your partner.
+                                    </p>
+                                    
+                                    <p>
+                                        Getting to know the depths of your soul has been the greatest journey of my life, 
+                                        and I cherish this once-in-a-lifetime opportunity to love, protect, and take care of you.
+                                    </p>
+                                    
+                                    <p>
+                                        This Valentine's Day, although I am not physically there with you, please know 
+                                        that you are the constant melody in my heart and the first thought in my mind 
+                                        every single morning. My soul is always right there beside you.
+                                    </p>
+                                    
+                                    <p>
+                                        I always want nothing but the absolute best for you, because you deserve the 
+                                        entire world and more.
+                                    </p>
+                                    
+                                    <div className="pt-2 md:pt-4">
+                                        <p className="text-red-600 font-bold text-3xl md:text-5xl font-romantic">
+                                            I love you forever.
+                                        </p>
+                                    </div>
+                                </div>
+                                
+                                <div className="mt-8 md:mt-12 flex flex-col items-center">
+                                    <p className="font-romantic text-3xl md:text-4xl text-red-900">Your hubby,</p>
+                                    <p className="font-cursive text-2xl md:text-3xl text-red-600">Martin</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [step, setStep] = useState('INTRO');
+            const WIFEY_NAME = "Ley Jin";
+
+            const handleFirstHeartClick = () => {
+                const audio = document.getElementById('bgMusic');
+                if (audio) {
+                    audio.play().catch(err => console.log("Audio play blocked until interaction."));
+                }
+                setStep('QUESTION');
+            };
+
+            return (
+                <div className="relative h-screen w-full flex flex-col items-center overflow-hidden">
+                    <div className="overlay"></div>
+                    <BackgroundHearts />
+
+                    {step === 'INTRO' && (
+                        <div className="relative z-10 h-full w-full flex flex-col items-center justify-center fade-in px-4 text-center">
+                            <div 
+                                onClick={handleFirstHeartClick}
+                                className="cursor-pointer group"
+                            >
+                                <img 
+                                    src="heart.png" 
+                                    alt="Valentine's Heart"
+                                    className="w-56 h-56 md:w-80 md:h-80 object-contain animate-pulse-slow transition-transform group-hover:scale-110 drop-shadow-2xl"
+                                />
+                            </div>
+                            <p className="mt-8 text-red-500 font-cursive text-xl md:text-3xl animate-bounce">
+                                A surprise for my beautiful wifey...
+                            </p>
+                        </div>
+                    )}
+
+                    {step === 'QUESTION' && (
+                        <div className="relative z-10 h-full w-full flex flex-col items-center justify-center text-center px-4 fade-in max-w-4xl">
+                            <h1 className="font-romantic text-6xl md:text-9xl text-red-600 mb-4 drop-shadow-lg">
+                                {WIFEY_NAME}
+                            </h1>
+                            <p className="font-cursive text-2xl md:text-5xl text-gray-800 mb-10 md:mb-16 drop-shadow-sm">
+                                Will you be my Valentine?
+                            </p>
+                            
+                            <div className="flex flex-col md:flex-row items-center justify-center gap-10 md:gap-40 w-full min-h-[300px] md:h-[400px] relative">
+                                <div className="z-40">
+                                    <SmallHeartButton 
+                                        label="Yes" 
+                                        onClick={() => setStep('LETTER')} 
+                                        className="scale-110 md:scale-100"
+                                    />
+                                </div>
+                                <div className="flex items-center justify-center w-24 h-24 md:w-36 md:h-36 relative">
+                                    <EvasiveNoButton />
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {step === 'LETTER' && (
+                        <div className="relative z-10 w-full h-full flex flex-col items-center overflow-y-auto no-scrollbar pt-16 pb-24 px-4">
+                            <Letter wifeyName={WIFEY_NAME} />
+                        </div>
+                    )}
+
+                    {/* Footer - Indented Martin */}
+                    <div className="fixed bottom-4 md:bottom-6 w-full flex flex-col items-center pointer-events-none opacity-50 z-20">
+                        <div className="text-center">
+                            <p className="font-cursive text-red-900 text-sm md:text-lg">My Love is Yours Forever,</p>
+                            <p className="font-cursive text-red-900 text-sm md:text-lg pl-8 md:pl-12">Martin</p>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
